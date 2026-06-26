@@ -1,0 +1,67 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Developer {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  organizations Organization[]
+}
+
+model Organization {
+  id               String         @id @default(uuid())
+  name             String
+  isSandbox        Boolean        @default(false)
+  dashboardEnabled Boolean        @default(true)
+  lastClearedAt    DateTime       @default(now())
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  developerId      String
+  developer        Developer      @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  apiKeys          ApiKey[]
+  users            User[]
+  analyticsLogs    AnalyticsLog[]
+}
+
+model ApiKey {
+  id             String       @id @default(uuid())
+  name           String
+  keyHash        String       @unique
+  maskedKey      String       // e.g. "vst_live_...abcd"
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime?
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id             String       @id @default(uuid())
+  email          String
+  passwordHash   String
+  metadata       String       // Stringified JSON for custom developer payload
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+}
+
+model AnalyticsLog {
+  id             String       @id @default(uuid())
+  event          String       // e.g. "auth.signup", "auth.login", "api.error"
+  status         String       // "success" | "failed"
+  ipAddress      String?
+  userAgent      String?
+  metadata       String?      // Stringified JSON for extra log details
+  timestamp      DateTime     @default(now())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
