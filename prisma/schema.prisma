@@ -1,5 +1,5 @@
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 generator client {
@@ -28,13 +28,29 @@ model Organization {
   apiKeys          ApiKey[]
   users            User[]
   analyticsLogs    AnalyticsLog[]
+  
+  // Stage 2: Security Policies
+  mfaPolicy        String         @default("DISABLED") // "DISABLED" | "OPTIONAL" | "REQUIRED"
+  
+  // Stage 3: Feature Toggles
+  fieldFirstName   String         @default("OPTIONAL") // "DISABLED" | "OPTIONAL" | "REQUIRED"
+  fieldLastName    String         @default("OPTIONAL")
+  fieldPhone       String         @default("DISABLED")
+  fieldCompany     String         @default("DISABLED")
+  fieldJobTitle    String         @default("DISABLED")
+  fieldAvatarUrl   String         @default("DISABLED")
+  fieldBio         String         @default("DISABLED")
+  
+  // Stage 3: Webhooks
+  webhookUrl       String?
+  webhookSecret    String?
 }
 
 model ApiKey {
   id             String       @id @default(uuid())
   name           String
   keyHash        String       @unique
-  maskedKey      String       // e.g. "vst_live_...abcd"
+  maskedKey      String
   createdAt      DateTime     @default(now())
   lastUsedAt     DateTime?
   organizationId String
@@ -45,11 +61,24 @@ model User {
   id             String       @id @default(uuid())
   email          String
   passwordHash   String
-  metadata       String       // Stringified JSON for custom developer payload
+  metadata       String       @default("{}") // Stringified JSON for custom developer payload
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Stage 2: MFA Attributes
+  mfaSecret      String?
+  mfaEnabled     Boolean      @default(false)
+  
+  // Stage 3: Predefined Profile Fields
+  firstName      String?
+  lastName       String?
+  phone          String?
+  company        String?
+  jobTitle       String?
+  avatarUrl      String?
+  bio            String?
 
   @@unique([organizationId, email])
 }

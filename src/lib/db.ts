@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import path from "path";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 
 declare global {
   var prisma: PrismaClient | undefined;
@@ -8,15 +8,16 @@ declare global {
 
 let prisma: PrismaClient;
 
-// Construct absolute URL for the dev.db file
-const dbUrl = `file:${path.resolve(process.cwd(), "dev.db")}`;
+const connectionString = process.env.DATABASE_URL;
 
 if (process.env.NODE_ENV === "production") {
-  const adapter = new PrismaBetterSqlite3({ url: dbUrl });
+  const pool = new Pool({ connectionString });
+  const adapter = new PrismaPg(pool);
   prisma = new PrismaClient({ adapter });
 } else {
   if (!global.prisma) {
-    const adapter = new PrismaBetterSqlite3({ url: dbUrl });
+    const pool = new Pool({ connectionString });
+    const adapter = new PrismaPg(pool);
     global.prisma = new PrismaClient({ adapter });
   }
   prisma = global.prisma;
